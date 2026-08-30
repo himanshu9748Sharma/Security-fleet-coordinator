@@ -1,0 +1,53 @@
+# Security Fleet Coordinator 🛡️
+
+A sophisticated **multi-agent vulnerability remediation system** powered by Google's Agent Development Kit (ADK) and Gemini 3.5 Flash. Automatically scans codebases for vulnerable dependencies, triages reachability, and applies safe patches with verification.
+
+**Built for:** Google All Things Hackathon | Fortified Enterprise Fleet Category
+
+---
+
+## Features ✨
+
+### 🎯 Multi-Agent Orchestration
+- **Triage Agent**: Evaluates if vulnerable packages are actually in use via AST code scanning
+- **Patch Agent**: Applies safe updates with automatic timestamped backups and testing
+- **Escalation Agent**: Handles zero-days, edge cases, and containment playbooks
+- **Root Coordinator**: Orchestrates the entire pipeline from alert to resolution
+
+### 🔍 Advanced Scanning
+- **AST-based Analysis**: Accurate import detection using Python's AST module
+- **Package Aliases**: Handles special distribution cases (pillow→PIL, pyyaml→yaml, etc.)
+- **Multi-file Support**: Scans all requirement files across the workspace
+- **Version Conflict Detection**: Identifies inconsistent package pins
+
+### 🛠️ Safe Patching
+- **Automatic Backups**: Creates timestamped backups before applying modifications
+- **Compatibility Checking**: Validates new versions against environment resolver
+- **Regex-safe Replacements**: Prevents injection and malformed requirements formatting
+- **Batch Patching**: Updates pins across multiple requirement files simultaneously[cite: 14]
+
+### ✅ Verification
+- **Automated Testing**: Runs pytest or unittest post-patch[cite: 14]
+- **Regression Detection**: Ensures no breaking changes were introduced[cite: 14]
+- **Test Flexibility**: Automatically discovers available test suites[cite: 14]
+
+### 🚨 Advanced Features
+- **Zero-Day Handling**: Containment decision tree for scenarios with no upstream patch[cite: 14]
+- **Transitive Dependencies**: Detects and reports conflicting dependency trees[cite: 14]
+- **Comprehensive Logging**: Full audit trail of all actions taken[cite: 14]
+- **Production-Ready**: Built for containerized cloud deployment[cite: 14]
+
+---
+
+## Project Structure 📁
+
+security-fleet-coordinator/
+├── security_fleet/          # Core ADK agent package
+│   ├── init.py          # Package initialization
+│   ├── agent.py             # Multi-agent definitions & orchestration
+│   └── tools.py             # AST scanning, safe patching & verification tools
+├── requirements.txt         # Python dependencies & target patch file
+├── README.md                # Project documentation
+├── .env.example             # Environment variables template
+├── Dockerfile               # Cloud Run container specification
+└── cloudbuild.yaml          # Google Cloud Build CI/CD pipeline

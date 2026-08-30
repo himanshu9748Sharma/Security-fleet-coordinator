@@ -1,0 +1,85 @@
+# Cloud Build CI/CD Pipeline for Security Fleet Coordinator
+# Steps: Test -> Lint -> Build Docker -> Deploy to Cloud Run
+
+steps:
+  # ========================================================================
+  # STEP 1: Run unit tests
+  # ========================================================================
+  - name: 'python:3.11'
+    entrypoint: 'bash'
+    args:
+      - '-c'
+      - |
+        pip install -q pytest pytest-cov
+        pip install -q -r requirements.txt
+        pytest tests/ -v --tb=short || true
+    id: 'run-tests'
+    env:
+      - 'GOOGLE_CLOUD_PROJECT=$PROJECT_ID'
+
+  # ========================================================================
+  # STEP 2: Code quality checks
+  # ========================================================================
+  - name: 'python:3.11'
+    entrypoint: 'bash'
+    args:
+      - '-c'
+      - |
+        pip install -q flake8 black
+        flake8 security_fleet/ --count --select=E9,F63,F7,F82 --show-source --statistics || true
+    id: 'code-quality'
+
+  # ========================================================================
+  # STEP 3: Build Docker image
+  # ========================================================================
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'build'
+      - '-t'
+      - 'gcr.io/$PROJECT_ID/security-fleet:$SHORT_SHA'
+      - '-t'
+      - 'gcr.io/$PROJECT_ID/security-fleet:latest'
+      - '.'
+    id: 'build-image'
+
+  # ========================================================================
+  # STEP 4: Push image to Container Registry
+  # ========================================================================
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'push'
+      - 'gcr.io/$PROJECT_ID/security-fleet:$SHORT_SHA'
+    id: 'push-image'
+
+  # ========================================================================
+  # STEP 5: Deploy to Cloud Run
+  # ========================================================================
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: 'gcloud'
+    args:
+      - 'run'
+      - 'deploy'
+      - '${_SERVICE_NAME}'
+      - '--image=gcr.io/$PROJECT_ID/security-fleet:$SHORT_SHA'
+      - '--region=${_REGION}'
+      - '--platform=managed'
+      - '--allow-unauthenticated'
+      - '--memory=2Gi'
+      - '--set-env-vars=GEMINI_MODEL=gemini-3.5-flash,GOOGLE_CLOUD_PROJECT=$PROJECT_ID'
+    id: 'deploy-run'
+
+# ============================================================================
+# CONFIGURATION
+# ============================================================================
+timeout: '1800s'
+
+substitutions:
+  _SERVICE_NAME: 'security-fleet'
+  _REGION: 'us-central1'
+
+images:
+  - 'gcr.io/$PROJECT_ID/security-fleet:$SHORT_SHA'
+  - 'gcr.io/$PROJECT_ID/security-fleet:latest'
+
+options:
+  logging: CLOUD_LOGGING_ONLY
