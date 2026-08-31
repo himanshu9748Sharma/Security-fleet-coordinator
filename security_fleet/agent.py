@@ -1,4 +1,3 @@
-import logging
 from google.adk.agents import Agent
 from .tools import (
     scan_codebase_for_import,
@@ -10,8 +9,6 @@ from .tools import (
     run_unit_tests,
     handle_zero_day_vulnerability,
 )
-
-logger = logging.getLogger(__name__)
 
 # SUB-AGENT 1: TRIAGE AGENT
 triage_agent = Agent(
