@@ -239,6 +239,30 @@ def patch_dependency_file(
         return json.dumps({"status": "ERROR", "file": file_path, "message": f"Patch failed: {str(e)}"})
 
 
+def get_requirement_files(root_dir: str = ".") -> List[str]:
+    """
+    Discovers all requirement files in the project.
+
+    Args:
+        root_dir: Root directory to scan. Defaults to '.'.
+
+    Returns:
+        A list of requirement file paths.
+    """
+    req_files = []
+    for path in Path(root_dir).glob("**/*requirements*.txt"):
+        if not any(skip in str(path) for skip in IGNORED_DIRS):
+            req_files.append(str(path))
+
+    if not req_files and os.path.exists(os.path.join(root_dir, "requirements.txt")):
+        req_files.append(os.path.join(root_dir, "requirements.txt"))
+    elif not req_files and os.path.exists("requirements.txt"):
+        # Fallback to current directory for backward compatibility if root_dir is not '.'
+        req_files.append("requirements.txt")
+
+    return req_files
+
+
 def patch_all_instances(
     package_name: str,
     old_version: str,
@@ -259,13 +283,7 @@ def patch_all_instances(
     Returns:
         JSON string reporting patched files and operations.
     """
-    req_files = []
-    for path in Path(root_dir).glob("**/*requirements*.txt"):
-        if not any(skip in str(path) for skip in IGNORED_DIRS):
-            req_files.append(str(path))
-
-    if not req_files and os.path.exists("requirements.txt"):
-        req_files.append("requirements.txt")
+    req_files = get_requirement_files(root_dir)
 
     patched_files = []
     for fpath in set(req_files):
@@ -291,19 +309,15 @@ def scan_all_requirement_files(root_dir: str = ".") -> str:
     Returns:
         JSON string containing the discovered requirement files and dependencies.
     """
+    req_file_paths = get_requirement_files(root_dir)
+
     req_files = {}
-    for path in Path(root_dir).glob("**/*requirements*.txt"):
-        if any(skip in str(path) for skip in IGNORED_DIRS):
-            continue
+    for path in req_file_paths:
         try:
             with open(path, "r", encoding="utf-8") as f:
-                req_files[str(path)] = f.read()
+                req_files[path] = f.read()
         except Exception:
             continue
-
-    if not req_files and os.path.exists("requirements.txt"):
-        with open("requirements.txt", "r", encoding="utf-8") as f:
-            req_files["requirements.txt"] = f.read()
 
     dependencies: Dict[str, List[Dict[str, str]]] = {}
     for file_path, content in req_files.items():
