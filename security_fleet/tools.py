@@ -62,12 +62,6 @@ def validate_package_name(package_name: str) -> bool:
     return bool(re.match(pattern, package_name))
 
 
-def validate_version(version: str) -> bool:
-    """Validates semantic version string format."""
-    pattern = r"^\d+\.\d+\.\d+(?:[a-zA-Z0-9.-]*)?$"
-    return bool(re.match(pattern, version))
-
-
 def sanitize_path(file_path: str, project_root: str = ".") -> str:
     """Prevents directory traversal security vulnerabilities."""
     abs_path = os.path.abspath(file_path)
