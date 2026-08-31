@@ -72,7 +72,7 @@ def sanitize_path(file_path: str, project_root: str = ".") -> str:
     """Prevents directory traversal security vulnerabilities."""
     abs_path = os.path.abspath(file_path)
     abs_root = os.path.abspath(project_root)
-    if not abs_path.startswith(abs_root):
+    if os.path.commonpath([abs_path, abs_root]) != abs_root:
         raise ValueError(f"Path traversal detected: {file_path}")
     return abs_path
 
